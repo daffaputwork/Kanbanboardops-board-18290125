@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bento Kanban | Papan Tugas Lucu</title>
+<meta name="robots" content="noindex, nofollow">
+<title>Internal Board</title>
 <style>
   :root {
     --bg: #fdf6ec;
@@ -28,9 +29,37 @@
     padding: 18px;
   }
 
-  .container { max-width: 1180px; margin: 0 auto; }
+  /* Layar Kunci */
+  #lockScreen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    background-image: radial-gradient(#e6d5c3 1.2px, transparent 1.2px);
+    background-size: 20px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+  }
+  .lock-card {
+    background: #fff;
+    border: 3px solid var(--border);
+    border-radius: 20px;
+    padding: 26px 24px;
+    max-width: 340px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 6px 6px 0 var(--border);
+  }
+  .lock-card .icon { font-size: 42px; margin-bottom: 8px; }
+  .lock-card h2 { margin: 0 0 6px; font-size: 18px; }
+  .lock-card p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+  .lock-card input { width: 100%; text-align: center; letter-spacing: 4px; font-weight: 700; margin-bottom: 10px; }
+  .lock-err { color: #c92a2a; font-size: 12px; min-height: 16px; margin-bottom: 6px; font-weight: 600; }
 
-  /* Header + Maskot */
+  .container { max-width: 1180px; margin: 0 auto; display: none; }
+
   header {
     display: flex;
     flex-wrap: wrap;
@@ -61,6 +90,7 @@
   }
   h1 { margin: 0; font-size: 20px; }
   .subtitle { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .mascot-bubble {
     background: #fff3b0;
     border: 2px solid var(--border);
@@ -70,7 +100,6 @@
     font-weight: 600;
   }
 
-  /* Form Input Tugas */
   .input-box {
     display: grid;
     grid-template-columns: 1fr 160px 150px auto;
@@ -82,9 +111,7 @@
     box-shadow: 4px 4px 0 var(--border);
     margin-bottom: 20px;
   }
-  @media (max-width: 780px) {
-    .input-box { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 780px) { .input-box { grid-template-columns: 1fr; } }
   input, select {
     padding: 10px 12px;
     border: 2px solid var(--border);
@@ -108,7 +135,6 @@
   }
   button.add-btn:active { transform: translate(2px, 2px); box-shadow: none; }
 
-  /* Grid Kolom Kanban */
   .board {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -127,10 +153,7 @@
     box-shadow: 4px 4px 0 var(--border);
     transition: background .15s, transform .15s;
   }
-  .column.drag-over {
-    background: #fff3cd;
-    transform: scale(1.01);
-  }
+  .column.drag-over { background: #fff3cd; transform: scale(1.01); }
   .col-header {
     display: flex;
     justify-content: space-between;
@@ -155,7 +178,6 @@
     font-size: 12px;
   }
 
-  /* Kartu Tugas (Stiker Memo) */
   .task-list { display: flex; flex-direction: column; gap: 10px; min-height: 270px; }
   .card {
     background: #fff;
@@ -164,18 +186,11 @@
     padding: 11px 12px;
     box-shadow: 3px 3px 0 var(--border);
     cursor: grab;
-    position: relative;
     transition: transform .12s;
   }
   .card:hover { transform: translateY(-2px) rotate(-0.5deg); }
   .card:active { cursor: grabbing; }
-  .card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 6px;
-    gap: 6px;
-  }
+  .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .tag {
     font-size: 11px;
     font-weight: 700;
@@ -208,7 +223,6 @@
   .move-btns button:hover { background: #ffe5d9; }
   .del-btn { background: #ffe3e3; color: #c92a2a; }
 
-  /* Footer Tools */
   .footer-bar {
     margin-top: 18px;
     display: flex;
@@ -228,7 +242,6 @@
   }
   .mini-btn:hover { background: #f1f3f5; }
 
-  /* Confetti */
   .confetti {
     position: fixed;
     width: 9px; height: 9px;
@@ -244,20 +257,34 @@
 </head>
 <body>
 
-<div class="container">
+<div id="lockScreen">
+  <form class="lock-card" onsubmit="unlock(event)">
+    <div class="icon">🔒🐱</div>
+    <h2>Area Privat</h2>
+    <p>Masukkan PIN untuk membuka papan tugas</p>
+    <input type="password" id="pinInput" placeholder="••••" autofocus required>
+    <div class="lock-err" id="lockErr"></div>
+    <button type="submit" class="add-btn" style="width:100%">Buka Papan</button>
+  </form>
+</div>
+
+<div class="container" id="app">
   <header>
     <div class="title-area">
       <div class="mascot" id="mascot">🐱</div>
       <div>
         <h1>Bento Kanban Board</h1>
-        <div class="subtitle">Tarik kartu atau klik panah untuk memindahkan progres tugas</div>
+        <div class="subtitle">Papan tugas internal (privat)</div>
       </div>
     </div>
-    <div class="mascot-bubble" id="mascotMsg">Meow! Yuk beresin tugas hari ini~ ✨</div>
+    <div class="header-right">
+      <div class="mascot-bubble" id="mascotMsg">Meow! Yuk beresin tugas hari ini~ ✨</div>
+      <button class="mini-btn" onclick="lockNow()">🔒 Kunci</button>
+    </div>
   </header>
 
   <form class="input-box" id="taskForm">
-    <input type="text" id="taskInput" placeholder="Tulis tugas baru di sini... (misal: Rekap nota belanja)" required>
+    <input type="text" id="taskInput" placeholder="Tulis tugas baru di sini..." required>
     <select id="tagInput">
       <option value="ops">📦 Operasional</option>
       <option value="admin">📝 Administrasi</option>
@@ -277,17 +304,14 @@
       <div class="col-header"><span>📌 Rencana</span><span class="count-badge" id="cnt-todo">0</span></div>
       <div class="task-list" id="list-todo"></div>
     </div>
-
     <div class="column col-doing" data-status="doing">
       <div class="col-header"><span>🚀 Dikerjakan</span><span class="count-badge" id="cnt-doing">0</span></div>
       <div class="task-list" id="list-doing"></div>
     </div>
-
     <div class="column col-review" data-status="review">
       <div class="col-header"><span>🔍 Dicek / Follow-up</span><span class="count-badge" id="cnt-review">0</span></div>
       <div class="task-list" id="list-review"></div>
     </div>
-
     <div class="column col-done" data-status="done">
       <div class="col-header"><span>🎉 Selesai</span><span class="count-badge" id="cnt-done">0</span></div>
       <div class="task-list" id="list-done"></div>
@@ -302,7 +326,37 @@
 </div>
 
 <script>
+  // Ubah PIN rahasia di bawah ini sesuai keinginanmu
+  const PIN_RAHASIA = "2026";
+  const SESSION_KEY = "bento_kanban_unlocked";
   const STORAGE_KEY = "bento_kanban_tasks_v1";
+
+  function unlock(e) {
+    e.preventDefault();
+    const val = document.getElementById("pinInput").value.trim();
+    if (val === PIN_RAHASIA) {
+      sessionStorage.setItem(SESSION_KEY, "1");
+      showApp();
+    } else {
+      document.getElementById("lockErr").textContent = "PIN salah, coba lagi!";
+      document.getElementById("pinInput").value = "";
+    }
+  }
+
+  function showApp() {
+    document.getElementById("lockScreen").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    render();
+  }
+
+  function lockNow() {
+    sessionStorage.removeItem(SESSION_KEY);
+    document.getElementById("pinInput").value = "";
+    document.getElementById("lockErr").textContent = "";
+    document.getElementById("app").style.display = "none";
+    document.getElementById("lockScreen").style.display = "flex";
+  }
+
   const order = ["todo", "doing", "review", "done"];
   const tagLabels = {
     ops: { text: "📦 Operasional", cls: "tag-ops" },
@@ -318,10 +372,7 @@
 
   let draggedId = null;
 
-  function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-  }
-
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
   function setMascot(emoji, msg) {
     document.getElementById("mascot").textContent = emoji;
     document.getElementById("mascotMsg").textContent = msg;
@@ -341,6 +392,10 @@
     }
   }
 
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
   function render() {
     order.forEach(st => {
       const list = document.getElementById("list-" + st);
@@ -352,24 +407,14 @@
         const card = document.createElement("div");
         card.className = "card";
         card.draggable = true;
-        card.dataset.id = task.id;
-
-        card.addEventListener("dragstart", () => {
-          draggedId = task.id;
-          card.style.opacity = "0.5";
-        });
-        card.addEventListener("dragend", () => {
-          draggedId = null;
-          card.style.opacity = "1";
-        });
+        card.addEventListener("dragstart", () => { draggedId = task.id; card.style.opacity = "0.5"; });
+        card.addEventListener("dragend", () => { draggedId = null; card.style.opacity = "1"; });
 
         const tInfo = tagLabels[task.tag] || tagLabels.ops;
         const idx = order.indexOf(task.status);
 
         card.innerHTML = `
-          <div class="card-top">
-            <span class="tag ${tInfo.cls}">${tInfo.text}</span>
-          </div>
+          <div class="card-top"><span class="tag ${tInfo.cls}">${tInfo.text}</span></div>
           <div class="card-title">${escapeHtml(task.title)}</div>
           <div class="card-actions">
             <div class="move-btns">
@@ -384,76 +429,50 @@
     });
   }
 
-  function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-  }
-
   document.getElementById("taskForm").addEventListener("submit", e => {
     e.preventDefault();
     const input = document.getElementById("taskInput");
     const title = input.value.trim();
     if (!title) return;
-    const tag = document.getElementById("tagInput").value;
-    const status = document.getElementById("statusInput").value;
-
-    tasks.unshift({ id: Date.now().toString(), title, tag, status });
-    save();
-    render();
-    input.value = "";
-
-    if (status === "done") {
-      setMascot("😻", "Wah langsung selesai! Keren banget!");
-      spawnConfetti();
-    } else {
-      setMascot("😺", "Tugas baru masuk ke papan! Semangat~");
-    }
+    tasks.unshift({
+      id: Date.now().toString(),
+      title,
+      tag: document.getElementById("tagInput").value,
+      status: document.getElementById("statusInput").value
+    });
+    save(); render(); input.value = "";
+    setMascot("😺", "Tugas baru masuk ke papan! Semangat~");
   });
 
   function moveTask(id, newStatus) {
     const task = tasks.find(t => t.id === id);
     if (!task || task.status === newStatus) return;
     task.status = newStatus;
-    save();
-    render();
-
-    if (newStatus === "done") {
-      setMascot("😻", "Yeay! Satu tugas beres! 🎉");
-      spawnConfetti();
-    } else if (newStatus === "doing") {
-      setMascot("😼", "Fokus mode ON! Lanjutkan~");
-    } else if (newStatus === "review") {
-      setMascot("🧐", "Dicek dulu biar makin teliti!");
-    } else {
-      setMascot("🐱", "Masuk daftar rencana dulu ya~");
-    }
+    save(); render();
+    if (newStatus === "done") { setMascot("😻", "Yeay! Satu tugas beres! 🎉"); spawnConfetti(); }
+    else if (newStatus === "doing") setMascot("😼", "Fokus mode ON! Lanjutkan~");
+    else if (newStatus === "review") setMascot("🧐", "Dicek dulu biar makin teliti!");
+    else setMascot("🐱", "Masuk daftar rencana dulu ya~");
   }
 
   function moveStep(id, dir) {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
     const nextIdx = order.indexOf(task.status) + dir;
-    if (nextIdx >= 0 && nextIdx < order.length) {
-      moveTask(id, order[nextIdx]);
-    }
+    if (nextIdx >= 0 && nextIdx < order.length) moveTask(id, order[nextIdx]);
   }
 
   function deleteTask(id) {
     tasks = tasks.filter(t => t.id !== id);
-    save();
-    render();
+    save(); render();
     setMascot("🐾", "Kartu tugas sudah dihapus.");
   }
 
-  // Drag & Drop pada kolom
   document.querySelectorAll(".column").forEach(col => {
-    col.addEventListener("dragover", e => {
-      e.preventDefault();
-      col.classList.add("drag-over");
-    });
+    col.addEventListener("dragover", e => { e.preventDefault(); col.classList.add("drag-over"); });
     col.addEventListener("dragleave", () => col.classList.remove("drag-over"));
     col.addEventListener("drop", e => {
-      e.preventDefault();
-      col.classList.remove("drag-over");
+      e.preventDefault(); col.classList.remove("drag-over");
       if (draggedId) moveTask(draggedId, col.dataset.status);
     });
   });
@@ -473,20 +492,13 @@
     reader.onload = ev => {
       try {
         const parsed = JSON.parse(ev.target.result);
-        if (Array.isArray(parsed)) {
-          tasks = parsed;
-          save();
-          render();
-          setMascot("😻", "Data backup berhasil dimuat!");
-        }
-      } catch {
-        alert("File JSON tidak valid.");
-      }
+        if (Array.isArray(parsed)) { tasks = parsed; save(); render(); setMascot("😻", "Data backup berhasil dimuat!"); }
+      } catch { alert("File JSON tidak valid."); }
     };
     reader.readAsText(file);
   }
 
-  render();
+  if (sessionStorage.getItem(SESSION_KEY) === "1") showApp();
 </script>
 </body>
 </html>
